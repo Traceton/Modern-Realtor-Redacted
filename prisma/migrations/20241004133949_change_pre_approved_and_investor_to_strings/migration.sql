@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "BuyerInfo" ALTER COLUMN "investor" SET DEFAULT 'Yes',
+ALTER COLUMN "investor" SET DATA TYPE TEXT,
+ALTER COLUMN "preApproved" SET DEFAULT 'No',
+ALTER COLUMN "preApproved" SET DATA TYPE TEXT;

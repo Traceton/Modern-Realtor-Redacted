@@ -1,0 +1,1234 @@
+### Minimum - Key characteristics of the product that are essential.
+
+- Custom ticket states
+- Custom User roles -> Done on a basic level
+- Modern user interface
+
+### Viable - Characteristics of the most viable product on the market
+
+- smooth onboarding
+- Smooth conversations between users on tickets (Text, Images)
+
+Oct 24 - Skipping onboarding flow and billing, as we can do this manually. Going to make sure the basic userr roles get seeded into the db.
+
+Nov 7 - Working on seeding users with the user roles. Created test accounts and kept the actual addresses offline.
+super admin - [redacted test account]
+business admin - [redacted test account]
+business employee - [redacted test account]
+business customer - [redacted test account]
+
+Dec 22-23 - make permissionsOnRolesWork - completed
+
+Dec 23 - Convert all Ids from String to Int - completed
+
+Dec 24 - General Cleanup of code 
+Dec 24 - Check if roles/permissions are working correctly in api -> implemented on tickets so far
+
+Dec 29 - continue working on roles/permissions in api -> looks to be working on all models so far -> Basic auth only, not currently accounting for scope of each model.
+Dec 29 - Need to think about what roles have ability to change what roles/permissions/create users etc. Ignore automated onboarding for now. 
+Dec 29 - Work on custom user roles feature(business admins should be able to add/remove limited permissions on business employee or customer roles).
+Dec 29 - Business admins should also be able to make custom employee or customer roles with custom role names, But have limited access to permissions. 
+Dec 29 - If a business admin has permissions, they should be able to create roles with those permissions only. 
+
+Dec 30 - working on dec 29th stuff
+
+Dec 31 - working on dec 29th stuff
+Dec 31 - The role isn't being updated correctly with the new changes -> Working now, But errors are not clearly displayed.
+Dec 31 - Clean up handling of errors for role changes above -> Done -> Seperate the permissions filter into a helper file
+Dec 31 - Implement above for the other crud of roles also. -> Working for create, and patch routes.
+
+Jan 16 - check If a business admin has permissions, they should be able to create roles with those permissions only. -> Below
+Jan 16 - Above -> Looks like this is working correctly. 
+Jan 16 - Trying to determine what to work on next -> realized index pages aren't being found on the dev deployment -> Check server logs for more info
+
+Jan 18 - Server logs for dev env not working: 
+    TypeError: Cannot read properties of undefined (reading 'name')
+    at MyUser (/var/task/.next/server/app/protected/myAccount/page.js:620:73)
+
+and
+[HEAD] [middleware: "middleware"] /protected/tickets/index reason=INTERNAL_EDGE_FUNCTION_INVOCATION_FAILED, status=500, upstream_status=500, user_error=false
+
+Jan 22 - To help with problems above, run npm run build and see the warnings/errors -> Possibly the use of "index" for the folder names -> Looks like this is part of the issue.
+Jan 22 - Need to rename any folders from Index to something else -> Replace index with main -> Done
+
+Jan 23 - Promoting build into production, Looks like all the pages are being found now., However the permissions are not working correctly in vercel for some reason.
+Jan 23 - Session is getting returned correctly at first, The page then retries and fails to find the session(error below). -> Only happened the first time, seems to be working after that.
+Jan 23 - {
+    "error": {
+        "message": "Failed to fetch",
+        "stack": "TypeError: Failed to fetch\n    at [internal preview URL redacted]\n    
+        "name": "TypeError"
+    },
+    "url": "/api/auth/session",
+    "message": "Failed to fetch",
+    "client": true
+}
+Jan 23 - Now the role/permissions check is not working locally either, so we can try to solve locally and go back to check vercel once fixed here. 
+Jan 23 - permissions haven't been updated main -> Re-seeded database, works locally but still not in production.
+
+Jan 24 - Research why vercel deployment isn't finding permissions correctly -> {"message_type":"error","message":"Could not check permissions","is_allowed":false,"error":{}}
+Jan 24 - console logged error, error is empty in the return and in vercel logs
+Jan 24 - Check logic for missing outcomes -> const session = await getServerSession(authOptions); is failing in app/helpers/checkPermissions
+Jan 24 - getServerSession is failing across the whole app in vercel builds -> Find a way to check if the token exists in production
+Jan 24 - Possibly: I have faced the same problem. Turned out that Vercel exposes only variables that start with NEXT_PUBLIC. E.g. NEXT_PUBLIC_PRODUCTION_BE_API. Hope this helps.
+
+Jan 25 - The env variables i am using only need access from the server side, so the above suggestions is not the solution.
+Jan 25 - getServerSession failing silently. -> commenting out {roleResponse.role.name} let the myAccount page load in vercel correctly. -> same for the edit myaccount page
+Jan 25 - Maybe the timing of using getServerSession is flawed in my other pages? 
+Jan 25 - If i leave the above commented out and I also automatically return is_allowed from checkPermissions function, everything works
+Jan 25 - Need to re-write the checkPermissions function and make sure everything is timed correctly. Something is wrong there. -> Looks like something with prisma role lookup here also -> roleId wrong data type? 
+Jan 25 - Need to re-eval the myAccount page that has 2 functions on the same page. 
+Jan 25 - Maybe the user role id is the wrong data type? Negative, I am going to bed :) 
+
+Jan 27 - Procrastinating, just sitting and staring at my screen. -> Didn't do any coding, did get a bunch around the house done.
+
+Jan 29 - Nothing
+
+Jan 30 - Notes from above suggest something wrong specifically with role lookup in prisma. 
+Jan 30 - Trying a million little things to see if i can pinpoint the issue.
+Jan 30 - The role.finUnique is working locally but not in production -> PRISMA IS NOT DEFINED... SMH 
+Jan 30 - VERCEL BUILD IS FINALLY FIXED!!! :) 
+Jan 30 - Time to clean up the console.logs
+
+!!!!!!!!!
+PIVOTING TO THE MODERN REALTOR
+!!!!!!!!!
+
+Feb 1 - First task is to get a email waitlist setup. We need to gauge interest. 
+Feb 1 - Promote a vague idea of how this will work, see the response.
+
+Feb 2 - Work on tasks from Feb 1, remove navigation from welcome page. create alternate routing.
+Feb 2 - I really need to prevent anybody creating an account before displaying this website.-> Only allowed login if email has been verified.
+Feb 2 - can't login on vercel since changing domains. -> supabase database_url changed for some reason, updated local and on vercel. working normally now.
+Feb 2 - Back to tasks from Feb 1, email waitlist. -> Noticed .env was being pushed to github, removed from git cache and from commit history.
+Feb 2 - Email waitlist in progress -> Making some how it works pages that link to specific email waitlists for buyers/sellers/agents/commercial properties
+Feb 2 - ended up landing with just one page to keep things simple, Don't want to spend to much time on this side of things. -> fixed hamburger menu not closing when used to navigate.
+Feb 2 - Need to finish waitlist and actually save their email to a database column
+
+Feb 3 - actually saves their email and userType to database. Trying to give the superAdmin a way to view contacts, But permissions had an issue being created. 
+Feb 3 - Looks like the autoincrement on the schema was trying to set the same thing as the seed file. Wrote some sql commands that start all autoincrement at 100 or more.
+Feb 3 - Hides navigation if on /waitlist route 
+Feb 3 - So i still need to keep other people from logging in again -> Should be working now, checking if the email has a user role associated with it(Which it can't unless was seeded or created manually)
+
+
+Feb 4 - Need to work on new MVP Traits
+### Minimum - Key characteristics of the product that are essential.
+- A way to verify that realtors are legal/trustworthy etc
+- A way to accept pay from realtors/agents to use the service.
+- Region/large city based markets.(We'll start with Tennessee)
+- A way for home buyers/sellers to view/contact local realtors/agents.
+- A way for home buyers/sellers to save their address so the realtors can do market research.
+- Ability for agents to offer default commisions but also submit lower commisions on specific homes/clients.
+
+### Viable - Characteristics of the most viable product on the market
+- A large pool of agents/realtors
+- Savings estimator based on sale price of home
+- Research what the upnest agent commission refund is ->
+
+### problems
+- Buyer agent commission rebates illegal in TN. 
+
+Feb 4 - Create a pitch deck from shawns guide -> still a work in progress, need to make more progress on product before continueing pitch deck
+
+Feb 5 - Need to update seeds for agents vs home buyers/sellers vs regional admins. -> Done and reseeded.
+Feb 5 - Make pages for home buyers/sellers to enter their address and then their contact info ->
+Feb 5 - Save that information and then try to collect more contact info or create an account using that information.
+Feb 5 - This will eventually replace the waitlist fields, so work off of that. -> Address added to schema
+Feb 5 - reminder to run npx prisma migrate dev when making changes to schema
+Feb 5 - Main "/" page now using the address entry component and successfully lets you submit your address along with if you are buying or selling or both.
+Feb 5 - Now we need to create another page that the user is routed to after submitting their address that asks them nicely to fill out some more information.
+Feb 5 - Move them to a page that explains the next steps in the process relative to buying/selling/both and based on their area(EX:Tn can't have buyer commissions)
+Feb 5 - Starting making the tree that the newBuyerOrSeller component lets the user follow -> Way of routing this is incorrect
+
+Feb 8 - I keep passing around the user through different components and all over the place. 
+Feb 8 - But i probably need to go ahead and set up some state. -> Set up state context and made equally working pages.
+Feb 8 - Error for similar named modules with only different casings. -> Gone, But build error for context ->context file named incorrectly
+Feb 8 - newSeller wont save -> Fixed -> Started newSeller flow. Need to create route for limited users only. -> Need to connect to a buyer/seller role when done this way
+Feb 8 - new buyer/seller now connects automatically to a buyer/seller role. -> Working on getting them to be signed in automatically. -> 
+Feb 8 - Partly working, they just need to check email to sign in.-> Need to customize the "check your email" page, 
+Feb 8 - or redirect to a page further along in the process. -> Canceled redirect -> will ask them to confirm their email before continuing. 
+
+Feb 9 - Canceled redirect upon newSellerForm -> will ask them to confirm their email before continuing. 
+
+Feb 13 - Haven't done much as we are installing flooring in our house, need to work on this more.
+
+Feb 16 - see whats going on -> currently asks user to confirm their email before continueing ->
+Feb 16 - Move them to a page that explains the next steps in the process relative to buying/selling/both and based on their area(EX:Tn can't have buyer commissions)->
+Feb 16 - started working on form that will ask them some questions about expectations. Also need to create a header to hopefully better manage expectations.
+
+Feb 19 - Need more questions for the new seller first login questions -> 
+
+Feb 20 - Questions->
+Have you ever sold a home before?
+Do you have a minimum amount you want to sell for? 
+What's the timeframe in which you want to sell?
+Do you have anybody already interested in buying? 
+Is anyone currently living in the home? Is the home empty?
+Does the home need any major repairs? 
+Do you care who your home sells to(private individuals, home flippers, construction companies/for business)?
+How do you prefer to be contacted?(only on modernRealtor, text, email, call etc)
+Are you going to be a pain in the arse to work with?*
+
+Feb 20 - Started implementing questions, need a lot more work to get those right -> made some more progress
+Feb 20 - Possibly remove the current onboarding form/page and just throw those questions into another section? ->
+Feb 20 - how can we avoid making the user feel like they are filling out a ton of forms right away. ->
+Feb 20 - While also giving the agent enough info about the seller.
+
+Feb 21 - Above -> I think we need to rethink the initial landing page and try to get less info in the users face right away.
+Feb 21 - Lets make a temp route to test a new way of onboarding a user. -> Start with asking the user if they are buying, selling, or both.
+Feb 21 - Really improved and simplified the landing page component, only asks if buying, selling, or both. 
+Feb 21 - Started working on the next page where we ask for address and timeframe -> Need to decide on how to model the database for things like this ->
+Feb 21 - probably need customer/address tables Seperate -> Got more of this flow working and looking nice.
+
+Feb 23 - Started working on the dashboard for when a seller logs in to the application. First thing they'll see is default offers from realtors.
+Feb 23 - Need to finish the basic for default offers.(really this is just a real estate agents profile, who has a offer that they are willing to give anyone.)
+Feb 23 - Then we'll finish out the customer offers questions and routing. 
+
+March 4 - Default offers page is formatted with dummy data. Need to move seller dashboard navigation to the DashboardContent component -> already done
+March 4 - Change realtors.homesSold to modern realtors accepted offers.
+March 4 - [redacted test account] realtor email for testing -> Create db table for commission offers or just set a defaultCommission on the user -> added to user for now ->
+March 4 - migrated new user schema -> need api route to get users by user role and City -> added serviceCity to schema and migrated
+March 4 - Need to change defaultCommission to a float type -> done 
+
+March 7 - setup enums for serviceCity -> Created in enums/serviceCityEnum -> used Object.freeze to make sure the enum can't be modified by accident. -> Verified this works
+March 7 - Make the default offers page populate from the database -> Need route for getting agents by service city and correct user role. -> basics are working\
+March 7 - Enum works for displaying info, but we need to save it with the main value not the normal text values. -> for now get offer screen working
+March 7 - Default offer screen working -> Eventually need to only return verified/paying agents -> 
+
+March 8 - finish the view for default agent offer(it should probably check if the agent has made the viewing user a custom offer and display that if true.) 
+
+March 9 - Made some small progress on the agent profile view -> Need to figure out the best way for a homeowner to contact the agent while tracking it in modern realtor
+March 9 - added profileMainText to schema for agents profiles. -> added tempProfilePicUrl for photos and used in LocalAgents and agentProfile components
+March 9 - Only show agents contact info after they allow the agent to contact them(easiest way to track if a person has interest in working with a certain agent)
+March 9 - add allowedAgentContacts to schema as string array type https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types/working-with-scalar-lists-arrays -> 
+March 9 - Need to mofify user edit to or create new route to add the above ability. -> having trouble implementing this -> 
+
+March 11 - Try to implement add allowedAgentContacts to schema as string array type https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types/working-with-scalar-lists-arrays
+March 11 - forgot to add the [] to the route above. Now working but need to verify the value doesn't already exist in the array.
+
+March 19 - Only add allowedAgentContacts if it doesn't already exist -> need to combine id filter and make sure it doesn't include the value already
+March 19 - https://www.prisma.io/docs/orm/reference/prisma-client-reference#where, https://www.prisma.io/docs/orm/prisma-client/queries/filtering-and-sorting -> 
+March 19 - just testing the ability to find the user based on if they have the allowedAgebntcontacts -> Still not working as expected
+
+March 22 - Still need to get the above working properly -> Got the above working, if agent already exists, the it can't be added again.
+
+
+March 23 - Need to already show the agents contact info if they have been allowed to contact the user already ->
+March 23 - either need to pass users own allowedAgentContacts through the session, or allow users to fetch their own profile and not others. ->
+March 23 - Going to just pass it in the session -> Still need a better way to do the comparison -> Haven't got this working ->
+
+March 26 - Need to get the above comparison working  -> Getting the data as expected now, But the comparison isnt working as expected ->
+March 26 - Just needed to convert the agents id to a string for the comparison -> Now i need to hide the "Allow agent to contact me" button based on the same info ->
+March 26 - What do we want to show instead? For now we'll just hide it. -> Done.
+March 26 - Next feature? -> Way for agents to view buyer/sellers -> Agent Home/Dashboard started.
+March 26 - Need a checkRole function so we can send the users to their correct dashboard/starting point after logging in to the app. -> Used a permission instead and just added it to the agent role
+March 26 - Copied user main page from the LocalAgents component ->
+
+March 27 - Need to update the fetch to get buyer/sellers instead of agents(agents actually didnt return since the agent didn have the permission :) )
+March 27 - Create a buyer/seller api route for the agentHome page. -> create buyerOrSellerByState -> 
+March 27 - Address needs to associate with the user when buyer/seller enters it on onboarding. -> Address is now connecting(only on the address model)
+March 27 - Finished getting the agent home/dashboard working on a basic level.
+March 27 - Need to make sure the above api call doesn't return user contact info unless that user has allowed that agent as a contact.
+March 27 - Create a page to view a specific homeowner and address information -> api to get a address by id completed and working
+March 27 - Started working on the page and got the param in the correct place -> 
+
+March 28 - Basic fetching of the address completed, Now I need to create a very informative page displaying the address and all of the user info associated with it.
+March 28 - Progress on the addressDetails page -> Need more address info and less user detail, or at least both. 
+March 28 - some more slight progress on the addressDetails page 
+
+April 2 - Need to re-evaluate what i'm building here -> Losing clarity and focus lately. -> 
+April 2 - Working on a agent dashboard and all of the things that help the agent find homeowners they want to work with. 
+April 2 - They should be able to see a list of homes/homeowners and view all of the home and homeowner details when clicked on
+April 2 - They should also be able to make a commission offer to that homeowner and request their contact info if they don't have it already.
+
+
+April 3 - Create a way for the agent to contact a certain homeowner and make them a lower commission offer and/or send a message.
+April 3 - Start with a button/section to send a homeowner a message, a commission offer, and a request for their contact info.
+
+May 1 - Haven't worked on this in way to long.->
+May 1 - Create a way for the agent to contact a certain homeowner and make them a lower commission offer and/or send a message.
+May 1 - Start with a button/section to send a homeowner a message, a commission offer, and a request for their contact info.
+May 1 - Working offer field and button, doesn't send anywhere yet. -> Make a BasicOfferModel for simple offers to homeowners. ->
+May 1 - A BasicOffer mostly needs the message and any commission offer. A realtor would send one of these if the home looks like a slam dunk and they really want to make a quick offer.
+May 1 - Start setting up the api for BasicOffers -> create basicOffer permissions and assign in seeder -> Done
+May 1 - Test and connect basic offer api -> couldn't get basicOffers to populate, had to delete next cache and restart
+
+May 2 - OfferSender.jsx should probably display any offers that have already been sent. -> should offers have an expiration date? 
+May 2 - basic creation of basicOffers is now working -> finish checkIfAgentContactAllowed() function so agents can view homeowners contact info and message directly.
+May 2 - checkIfAgentContactAllowed() function is backwards. we should check if the address.user.allowed agent contacts includes the session user id ->
+May 2 - checkIfAgentContactAllowed() function working in addressDetails page. 
+May 2 - Show agent if they have already sent a basicOffer to the address/homeowner -> checkForBasicOffers() function needs a good way to call the api for this ->
+
+May 12 - using basicOfferByAgentAndAddress api route -> not working in AddressDetails page -> response.address not available -> 
+May 12 - looks like we need to wait until we can get the full session before making this check somehow -> 
+May 12 - add basic offer read,write, delete permissions and add to roles -> finished and added to seed file and current db/roles.
+May 12 - Changed basicOfferByAgentAndAddress to use a findMany instead of findUnique due to the filters needed. ->
+May 12 - Fixed and basicOffers now making it to the page.
+
+May 13 - Now i need to show/hide the ability to write a new basicOffer based on if one already exists -> 
+May 13 - or will we just let them send multiple?, 1 offer for now. Will they expire? They expire after 1 week.
+May 13 - Current displays any previously sent offers. No restrictions on number of offers or expiration yet.
+May 13 - display pending emblem or check emblem based on offer status -> Done, not the best styling but its there.
+May 13 - Need way for buyer/sellers to view/accept/reject/counter basicOffers sent to them by agents. -> 
+
+May 14 - Started making a ReceivedBasicOffersDashboard component. First we get the address from the session.user.id, then the basic offer using the address id.
+May 14 - Basically working, though im manually sending the sessions user id, because its not working reliably. 
+May 14 - Hopefully fixed this by getting the session in the sller/offer/basic/page.js and passing it to the received offer component.
+
+May 15 - Sellers have a place to view their basic offers in a list. Now they need to view each offer along with the agent info for it.
+May 15 - Creating Seperate component to view each offer/agent specifically. -> 
+
+May 17 - Working on the BasicOfferView component -> Looks like the problem with getting our session is that it's still loading on the first load.
+
+May 19 - Getting an error becuase im using hooks confitionally: if (!session || !session.data) {return <LoadingPage /> } 
+May 19 - Need to figure out how to check for seession and session data inside of the hook or before the component is rendered somehow
+
+May 20 -  Is there an equivilent to php load('driver') that checks if the driver is available on the object? 
+
+May 26 - Looking at the above, the session doesn't come through on the first load, need to fix this.
+May 26 - Now checking for session to have an authenticated status before showing component, this portion is solved.
+May 26 - However the recievedBasicOfferDashboard is still having issues due to mutliple fetches in a useEffect, one that relies on another.
+May 26 - Combined into one function that fetches the address and basic offers. -> Seems to be working as expected
+May 26 - Added button from basic offers main page to view a specific offer. 
+May 26 - Working on basic offer view -> Need to completely restart this component -> good start so far, refactored way the api sends info for this.
+May 26 - Really need to start looking into some basic navigation, getting hard to remember how to move around the app
+May 26 - More in depth work on the basicOffer view page, This should really be a breakdown of the agent and the basic offer they sent. 
+May 26 - This should really just re-route to the agents page, with an addendum for any offers they have submitted for your address on the page. -> 
+
+May 27 - The pages are very similar, seems silly to have separate different components. But need to test that theory and see what comes out of it. 
+May 27 - Agent not defined error in AgentView.jsx -> I think i need to separate out the basic offer view portion for a certain realtor/address. ->
+May 27 - Really, looking at the realtors profile, or the basic offer view should show the same information. Agent info and any basic offers from that agent.
+May 27 - Basic Agent view is working now separated from the page and into its own component. Now going to try and make the component resusable -> 
+May 27 - Instead of basic offers having their own view, it should just route the user to the agents profile? and that agent profile should always show any basic offers?
+May 27 - Starting making separate basic offers component for agent profile -> Need to finish styling then do routing -> Started styling
+May 27 - Looks good with mutliple offers, but really only one valid offer should exist at any time, and others should just be shown below as expired ->
+
+May 30 - Still showing multiple offers, still need to filter to the last offer and redirect the basicOffer View to this page.
+May 30 - Now redirects to the agents profile. 
+
+May 31 - Need to filter offers now -> Need to create enums for offer statuses -> BASIC_OFFER_STATUSES created -> set default to "Created" in schema.
+May 31 - should show any that are "Created", "Pending" or "Accepted". If "Accepted", hide other offers. trying use an if statement to filter basic offers -> Not ideal ->
+May 31 - created filter function in the getBasicOffer function -> removed filter and did a basic map function. Created OfferActionButton component ->
+May 31 - Displays the available actions depending on the offer status. -> Accept a offer, View existing offer, request new offer(expired), error with offer status(send error message?)
+May 31 - Research how to create legally binding documents in javascript -> Is this going to be something each realtor has their own? ->
+May 31 - Realtors will have their own "Listing Agreement Form" -> Need a way for realtors to upload this or at least have a docusign link or something entered. or both.
+
+June 4 - Need to figure out the flow for a realtor and seller to have a "finished" agreement to work together. -> Haven't done a dang thing
+
+June 15 - Need to figure out the flow for a realtor and seller to have a "finished" agreement to work together. ->
+
+June 25 - Realtors will have their own "Listing Agreement Form" -> Need a way for realtors to upload this or at least have a docusign link or something entered. or both.
+June 25 - Need to figure out the flow for a realtor and seller to have a "finished" agreement to work together. -> added a confirmed enum for offer status ->
+Possible flow: 
+1. Agent creates and sends basic offer
+2. Seller sees basic offer, thinks it over for a bit and waits for more offers to come in
+3. Seller decides to accept one of the offers, they click "Accept Offer"! This is when we need to get them to sign a listing agreement asap!
+4. Redirect to one of 3 pages: 
+- Agent profile and contact info, if no listing agreement setup by agent.(We really want to help the agents do this when onboarding)
+- Listing agreement paperwork and instructions created by agent for seller to download and send back.(This means we need a way for the agents to upload the documents directly.)
+- Link to agents docusign paperwork for seller to sign.(I guess we can also link external forms for the seller to sign here also)
+5. Send a text to the agent to confirm if the seller signed the listing agreement? Maybe a group text with agent and seller congratulating them on working together? Can we get a copy of the listing agreement?(check legality for this)
+6. Remove the sellers home from being live, set the agent as the agreed upon agent. 
+
+June 26 - Create a listing agreement component/page -> Basic listing agreement page completed
+June 26 - Create a listingAgreementDocument component -> for now lets just have them link to the agents docusign or contact info.
+!June 26 - If the agent hasn't linked the docusign paperwork, we'll make sure they recieve a text imediately that the seller is ready to sign the agreement
+
+June 27 - add the a listingAgreementDocumentLink to the basicOffer schema(these will probably be created on a per offer basis, as the commission achanges)
+June 27 - listingAgreementDocumentLink added to basicOffer schema -> Clicking "Sign" will push a alert and open a new tab following the link provided by the agent.
+!June 27 - Eventually doing this should also send a request to the basic offer to start the confirmation process
+June 27 - After the seller "Signs" the listing agreement, we should route them back to their dashboard. 
+June 27 - Really need to clean up the sellers dashboard and get the nav bar setup nicely -> Needs work -> Going to have to redo all of my pages for this change
+June 27 - Clean out all unused pages and components -> Done -> Improved some of the nav and created some custom components for it
+
+July 2 - Get any links to show/work correctly based on user roles. While not having to do this for every render ->
+July 2 - Save role and permissions in the app context or session? -> move checkPermissions helper to an api route -> working dashboard link
+July 2 - get sign-out button working in new sideBar -> Already works by just going to the my profile page and signing out.
+
+July 5 - Figure out how to dynamically populate the other sidebar nav links based on user roles -> Done in NavigationLinks.jsx
+! Pay buyer/sellers to submit their info on the site?  
+July 5 - Re-work Sidebar Layout to be hidden when new users or onboarding is occuring.(currently requests sign in no matter what) -> Fixed
+July 5 - But now we need some type of login button for when agents or exisitng buyer/sellers arrive at the app. 
+July 5 - Make login for existing buyers/sellers/agents -> Done -> Make logout flow -> Sends them to "/" which is perfect.
+
+July 7 - Make login redirect flow for each role accordingly -> Not the best implementation but working for now 
+July 7 - make "log in" link visible on mobile -> done 
+July 7 - Maybe make a Specific Dashboard component that renders differently based on the user role? Something for notifications or other basic info?
+July 7 - What would each role want on a dashboard?
+Buyer:
+Seller:
+- To-Do/onboarding if not completed("Hey lets add some photos of your house", or "Let's answer some questions that will help a realtor make a better offer")
+- Existing offers
+- Agents in their area
+Real Estate Agent:
+- New properties/buyer/sellers
+- Sent offers and any counter-offers
+
+July 7 - Make a basic offers dashboard for sellers to see basic offers on their property 
+!July 7 - Maybe first allow a seller to have multiple properties? -> Or do we want to wait for a commercial version of the app for something like this?
+
+July 8 - other agents can currently see eachothers basic offers -> done -> Also need to make sure new offers are only with that agent -> confirmed they are
+!July 8 - Offer commission percentage needs a decimal point(we should allow them only round numbers also)
+July 8 - Give a user the ability to view/edit their basic address information -> Done but no pictures
+!July 8 - Do we actually want the user to be able to update their address at any time? Could this be taken advantage of in any way?
+!July 8 - Maybe we need an approval or something if offers have already been made on the address?
+!July 8 - Do we let the buyer/sellers set a date they want to stop accepting offers by?
+!July 8 - When looking at an agent, the custom basic offers should be seperated by address(in case the user has multiple)
+July 8 - sellers addresses should show basic offers for that address below,ideally sorted by lowest commission rate. -> partially done
+July 8 - should now include who the agent is and a link to that agents profile show you the offers they submitted for your address -> done
+
+!July 9 - accepted offer logic in the "offers just for you" on agentProfile doesn't work with multiple addresses 
+!July 9 - Maybe wait until at least 2 basic offers come in from agents until showing them to the sellers at first? 
+July 9 - Starting on the routing for custom questions/answers about a certain address -> Need to come up with questions agents would want to ask
+July 9 - permission to update my own user is not found
+!July 9 - update the myAccount page -> Styling is updated, functionality still needs to be finished and other fields created/used in the db -> Done with that for today
+July 9 - update the myAddress page to include all the form info for that address and still keep the offers close to the top of the page. -> Done
+July 9 - Need some better questions for sellers that agents would want to know about the home/seller/situation ->
+!July 9 - Send a numbered card in mail to verify they own the address they are listing? 
+
+July 9 - Address Questions ideas:
+
+Home Info Questions:
+- Address
+- County
+- Approximate Square Feet
+- Lot size
+- Property type (single family, duplex, commercial, land, etc)
+- HOA?
+- Bedrooms
+- Bathrooms
+- Year Built
+- Photos
+
+Seller Questions:
+- Preferred asking price
+- Preferred Timeline
+- Any specific preferences or requests your agent should know about? 
+- Need professional photos?
+- Need Staging?
+- virtual tour?
+- Video walkthrough? 
+
+July 9 - Added all of the above except photos to the myAddress component and prisma schema(not working yet, But started)
+July 9 - Spend some time getting vercel to build -> Done -> [preview deployment URL redacted]
+July 9 - Finish getting the above to actually update the address when submitted -> Mostly working->
+July 9 - checkboxes returning "on" instead of true/false -> Fixed
+
+July 10 - Walk through the whole seller flow and take notes -> 
+Seller flow notes:
+- page transition could be more smooth
+- Submit button for onboarding pages needs better wording
+- We should have a message letting the user know that they will be required to confirm their email(and they will be promptly redirected to do so)
+- Obviously the sign in pages arent very pretty
+- When we first look at our home as a seller, we don't have any offers, and so we need something to fill the space.
+July 10 - Fix the automatic sign-in email being sent in onboarding flow -> working now 
+July 10 - when signed in as a new user, im getting offers for a different address -> Might need to get this list using agentId and addressId ->
+July 10 - Then sort the results based on the address for each real estate agent(most sellers should only have one address) -> 
+July 10 - Saved the sellerId to the basicOffer when created(already had this info anyways, just wasn't saving it)
+July 10 - add something for empty state of myAddress offers -> done 
+
+July 11 - on addressDetails for agents, add the additional property info to its section if it exists -> done
+!July 11 - Request Contact Info should really just let agents send a message in app, and let the seller/buyer decide if they want to respond?
+!July 11 - When going from sellers myAddress page to view an agents offer, the difference is default commission vs the specific offer commission is confusing.
+July 11 - clean up the addressDetails page -> Done
+!!!July 11 - I guess sellers and buyers should actually be able to make some form of offers also??? 
+July 11 - Really need to re-write/design the flow for an agent making an offer -> Created MakeOfferButton component -> Doesn't work but looks nice -> 
+
+July 12 - Create makeOffer component for agents -> started but not actually submitting -> submitting now with some basic info
+July 12 - Keep working on flow for agents making an offer -> Need to show any existing offers when viewing a address as agent -> done but routing is wrong
+!July 12 - Need to do another clean up of files and routing -> Need to get the address/user in the BasicOfferView component -> Done, but need to check permissions eventually.
+
+July 13 - Added a back button in a few pages, Do we even need that? Or should we just let browsers handle the navigation? -> not sure, i'll leave them for now
+July 13 - Add a checkmark or something on table of properties to show if the agent has made an offer. -> Need a way to check if the logged in agent has made offes on the address ->
+July 13 - Add list of offers made to the agents model using a array with addressIds? -> Dumbass, just include it in the address return :) -> Changed address model BasicOffer to basicOffer
+July 13 - Updated basicOffers to include buyers, removed buyerOrSell from the address model(seems unlikely a buyer will have an address in mind :)
+!July 13 - &#39; = ' 
+July 13 - Start setting up routes for buyers to find agents also -> Created link from main page and routed to a new onBoarding component for buyers 
+
+July 15 - Finish the buyer onboarding forms -> 
+what info do we want from a perspective buyer(assuming they are not also selling their home, we'll do that later):
+- How soon are they looking to purchase?
+- The state they want to purchase a home in(obviously the us for now, global later :)
+- The state they want to purchase a home in.
+- The city they want to purchase a home in(we should probably give them a list and have them select the closet one, as we cant give them every little city name in the world)
+- What's their budget? Have they been pre-appoved or started the process of getting financing? 
+- Selling status, selling with another realtor, different state, first home buyer, etc
+- search/home finding expectations, Do you expect the agent to pick out houses completely on their own for you? Or do you just want to find the houses yourself, and be let in the door.
+- bedrooms wanted
+- bathrooms wanted
+- square feet wanted
+- property type wanted
+- hoa wanted
+- any special requirements
+
+July 16 - Finish buyer onboarding -> create enum for buyOrSell status -> done -> Need to create new role for buyers only ->remove buyOrSell, using role id now
+!July 16 - notifications for agents when a new buyer/seller makes an account
+July 16 - Fresh wipeout of the database and start fresh with new roles and accounts -> done and adjusted seed file -> 
+!July 16 - Need to update any calls creating a new user and set them up with the right user role -> done
+July 16 - keep working on buyer onboarding flow -> making good progress -> Need buyerInfo api route
+July 16 - need to make sure all buyer info fields submit correctly and tell user to sign in once buyerInfo is submitted -> done 
+July 16 - Need to create a dashboard for buyers to view agents -> Working but just copied from sellers basically.
+!July 16 - Even more aparent that i need to give the buyers and sellers a way to make their own basic offers to agents if they choose.
+!July 16 - Noting here that a lot of the page.js permission checks are not checking for correct values compared to the displayed pages
+
+July 17 - Create way for agents to view table of buyers -> moved routing for agent/buyer and agent/seller lists -> Creating actual buyer list ->
+July 17 - super basic ugly buyers list -> Create buyerInfo view -> done -> Fixed BasicOffer and BuyerInfo models to be referenced as lower case(consistent with elsewhere)
+July 17 - Need to allow agents to make basic offers on BuyerInfo -> basic offer post route needs modificiations -> added to route specifical for buyer basic offers
+July 17 - need to display basic offers on a buyers info page for the agent to see -> Working but not beautiful, differnt way of displaying
+July 17 - check that basic offers show up in the right places for agents -> basicOffers post for sellers needs to be adjusted -> 
+July 17 - buyers basic offers are displaying offers made by the same agent to sellers -> fixed with new specific route 
+
+July 18 - give way for agents to view their previous basic offers on buyers -> need to save the buyerId in the basicOffer -> buyerInfo has the buyer id -> done
+July 18 - make sure seller and buyer onboarding is working correctly then start on buyer and seller onboarding -> fixed I'm buying link
+!July 18 - Should show agent contact info regardless if the buyer/seller allows theirs to be seen.
+!July 18 - When seller logs in first time, their addresses are not found in the LocalAgents.jsx -> permission not on role, commented out check for now
+!July 18 - give agents the ability to revoke an offer as long as its not been accepted? 
+July 18 - Start working on selling and buyer onboarding -> got a bunch done, lost the user in state on the BuyerInfoForm for buyerAndSeller onboarding flow ->
+July 18 - Make state.user stay when going through flow -> was just lost from hard refresh in development -> onboarding flow done-ish
+July 18 - Create dashboard for a seller/buyer user -> works just copying the one for sellers or buyers(i'm not sure if offer data will be right here)
+July 18 - Need to give buyers a way to update buyerInfo after logging in -> need to get the buyer info for default values in BuyerInfoForm -> done
+
+July 21 - Stupid internet hasn't been working all weekend, So i couldn't get much of anything done. Still not working correctly
+
+July 22 - what should i be working on? -> trying dashboard as buyer/seller now -> need link to add address info for this user role also -> done 
+!July 22 - When logged in as a buyer/seller, agents offers need to specify if this is for the home they are selling or as the buyer agent -> 
+July 22 - agents need to be able to set a default commission as a buyer or sellers agent specifically -> added to schema and replaced defaultCommission with defaultSellerCommission and defaultBuyerCommission
+july 22 - can now see buyer and seller commission when viewing an agents profile -> Do on agents dashboard for each role -> done, tested with buyer/seller role
+!July 22 - make an offer on the buyer/sellers house and for buyers agent -> should this be separate offers for a single one? ->
+!July 22 - How to handle offers with a buyer and seller -> They might not buy the same place they sell, so multiple offers for that scenario 
+
+!July 22 - Options for a buyer/seller that is selling and buying in the same city/area:
+- An Extended form for a single agent to fill out if their city matches both the homeowners current address city and destinationCity
+- if the agents city only matches the buyers destinationCity, they can only make an offer as the buyers agent and same for sellers agent.
+
+!July 22 - create a function to check if the agents city matches the sellers address city and/or buyers destination city ->
+July 22 - Need to make sure we are saving cities the same through the app. -> changed SERVICE_CITIES TO CITIES -> 
+July 22 - create new enum with states and cities object -> created separate enums for state and cities -> need a way to make live or un-live ->
+July 22 - List of cities in the Database with a live boolean? -> Make a seed file for sure -> done and ran in local env, have to alter package.json to run
+
+July 22 - Change onboarding flows to only be able to select from a list of live cities -> 
+July 22 - sellers should enter their address exactly, then be asked for the closet state/city to their address? -> my favorite solution.
+July 22 - OR if no matching city, show to everyone in state? probably not. Maybe assign "any" and then manually assign a city later? 
+July 22 - made newSeller onboarding pick from live states and cities. need option for if their city is not showing -> 
+July 22 - Add new cityAsWrittenBySeller column to address model and add new city column -> connect address to state and city in schema -> Done
+!July 22 - City and State relation now required when creating address -> convert onboarding forms to connect the state and city to the address ->
+
+July 23 - Updated newSeller form to accept the info. Calling "City": service area(Nearest city) -> created new api route and tested with newSeller component
+July 23 - update buyer onboarding -> need to connect buyerInfo to the state and city models -> done, need to test -> update buyerInfo/update state/city -> done
+July 23 - update the sellers address/update page for state/city changes -> working since we don't let them change the address at this point
+!July 23 - Need to display the actuall address somewhere on the myAddress components -> 
+July 23 - update the buyer/seller update page for buyerInfo -> same as for normal buyers, so that works 
+July 23 - separate agent info into its own model? -> done, created agentInfo model
+July 23 - user model service city should be referencing city model -> done
+
+July 24 - update dashboards for all homeowners and agent views -> working on buyerAndSeller agent Table -> need to show agents based on selling/buying area
+July 24 - Show agents for selling/buying area separate UNLESS selling and buying in the same city. What about multiple Addresses selling? 
+July 24 - Show a single table with any realtors from the Cities they are selling and buying in even if not the same? -> Done
+July 24 - The above is done on the client side, But we should move this to the api so we can sort with prisma in the future easily.(we want sort by area)
+July 24 - moving this to the api with dynamic params somehow -> done with catch-all api route 
+
+July 26 - update dashboard for sellers only, seller address needs to match agent serviceCity -> done -> now buyers only -> done 
+July 26 - fix agents view of buyers and sellers -> done for buyers -> sellers useEffects are either calling infinitely or not at all -> done for sellers
+!July 26 - When agents are viewing any address, make it copy-able by clicking -> 
+!July 26 - Figure out something for agent dashboard or remove it for them -> 
+July 26 - Start setting up stripe -> https://docs.stripe.com/checkout/quickstart?client=next -> https://vercel.com/guides/getting-started-with-nextjs-typescript-stripe
+ 
+!July 29 - When agents first make offers, if they discuss house sale price, they act like they can sell it for a lot to make you feel good. 
+!July 29 - They raise expectations then neg you once you are their client so you take offer -> Make a provision to help incentivise accurate estimates or soemthing? 
+
+July 29 -  Work on stripe integration -> Starting with basic payment link card(is ready) -> Work on the rest of the agent onboarding flow -> 
+July 29 - add agent license state in case they are not in tn(can use service city/state for this), and remove specific expectation for state lookup(or create new page showing lookup sites for each state.)
+July 29 - add agent social url for a website or something else for people to learn more about them -> added to prisma and migrated 
+July 29 - created a license lookup directory for agents to enter their license url and/or number -> Adding a getHelp page and prisma model -> created reports model and finished routes
+July 29 - continue working on agent onboarding -> \
+July 29 - need to pass the agentId in the payment link so stripe has the correct metadata (not possible with payment links as far as i can tell, would have to use email)
+
+July 30 - Start fresh on Stripe more custom checkout flow. -> making some progress ->
+July 30 - change from payment intent to subscription https://docs.stripe.com/billing/subscriptions/build-subscriptions?ui=elements 
+July 30 - https://docs.stripe.com/billing/subscriptions/build-subscriptions?ui=elements -> create new stripe customer when creating new agent/user ->
+July 30 - done and created the stripe subscription with some basic styling. -> remove unique constraint of city on agentInfo model -> done
+
+July 31 - Still working on agent onboarding flow, start working on webhooks next -> finished the payment successful page which initiates sign in.
+July 31 - Start webhook to deal with successfull payment, and that sets account paid to true -> Need to move stripe info to the user instead of agentInfo -> done, and webhook now updates user object subscription to active 
+
+Aug 1 - webhook to cancel the subscription is not working -> working now, when calling subscription object from itself, need to get id isntead of named object(with name of itself)
+Aug 1 - https://docs.stripe.com/api/subscriptions/object 
+!Aug 1 - need to get customer portal setup https://docs.stripe.com/customer-management -> done on myAccount page -> need to only show to agents -> done -> verify working -> Done
+Aug 1 - handled invoice.payment_failed scenario and some others in stripe/webhook api route. 
+Aug 1 - Need to handle checking if an agents subscription is active upon login and around the app. -> done, checks the database value anytime the session is loaded.
+Possible subscription status values are incomplete, incomplete_expired, trialing, active, past_due, canceled, unpaid, or paused. -> done
+Aug 1 - Finish myAccount page for all users -> create notification settings model -> added support tab with link to internal report page. -> added email and phone fields
+Aug 1 - Need to give agents a way to edit their agentInfo model -> in progress, need to get the initial state and city on the agentInfo model -> done and agent info updating working.
+Aug 1 - Need a way to know if reports are internal(current users) or not. ->  added internal flag to reports model -> done -> fix link to agent account page from hint -> done 
+!Aug 1 - make catcher/field for all public forms -> 
+Aug 1  - create an about page for un-authenticated users, one route for buyers/sellers and one for agents -> combined all in one route with tabs to show different content depending on selected
+
+!Aug 2 - Created production product and FREE30 coupon for 30 days free on the platform 
+!Aug 2 - Possible rollout method:
+1. Pick a city
+2. Sign on at least 5 agents using the FREE30 coupon, making sure to be clear that we don't market their city until we have at least 5 agents.
+3. Start any and all marketing for that city. 
+4. Get at least 20 people per month per city to list their home or buyer search.
+5. Possibly pay sales 1/2 of product price per user signed up(upon recieving the users first paid month)Only paid once.
+Aug 2 - Add the /about link to all starting pages along with catcher field -> done 
+
+Aug 2 - Hide un-active agents from showing up for buyers/ssllers etc -> Decide what to do with their offers etc -> 
+!Aug 2- redo way we pass agentInfo to the myAccount page -> still not working
+Aug 2 - spent forever setting up the business email and SMTP server account access (specific addresses redacted)
+!Aug 2 -> WAITING ON POSTMARK TO RE-ENABLE MY ACCOUNT FOR SMTP -> Done but still not sending for some reason -> 
+
+!Aug 3- redo way we pass agentInfo to the myAccount page -> still not working -> fixed(not beautifully but it'll do)
+!Aug 3 - Get discount code to work when user types it in -> just automatically giving 90% off for everyones first month
+MAKE LIVE AFTER THESE TWO THINGS(NOT REALLY EXPECTING TO SELL ANYTHING, BUT SO WE CAN MAKE SURE ENV IS SETUP AND READY and that our stripe isn't cancelled)
+Aug 3 - Hide un-active agents from showing up for buyers/sellers etc -> Decide what to do with their offers etc -> done for sellers, buyers, both.
+Aug 3 - myAccount react hook called conditionally -> fixed
+Aug 3 - took forever to create the new db and get it connected. still need to seed it -> Done but with no users.
+Aug 3 - merge everything into the main branch -> Then make a new branch to remove pictures temporarily, and push that to production -> 
+Aug 3 - commenting out pictures from main branch. Then will keep working on a new branch. no change for vercel
+
+Aug 4 - See what we need to *fix* so that the most basic version of the live app is technically working -> 
+Aug 4 - Hide un-active agents from showing up for buyers/ssllers etc -> Decide what to do with their offers etc -> done, But we want to enable "trailing also"
+Aug - Agents see buyer info for cities other than their own -> fixed -> check sellers -> already working 
+Aug 4 - can agents even make offers on buyers right now? -> yes, can buyers view them? ->  not showing the to buyers in a easy to read way -> 
+
+Aug 6 - Show buyer s their offers somewhere nice -> give this to buyer/seller combos also -> change for preview
+Aug 6 - get mailing address for the business -> done -> [redacted]
+Aug 6 - Create a "finish my payment" link for agents who signed up but didn't actually pay yet. -> Add it to the "Your subscription is inactive page" -> 
+Aug 6 - if they have s stripe customer id but a null stripeSubscription status, we give them a "finish payment" button that takes them to the subscription page.
+Aug 6 - make sure the same works if a user doesn't finish entering their agentInfo -> So in this scenario, they are able to finish paying and login. 
+Aug 6 - Really they should be asked to finish filling out their agent info -> I think we can redirect them in the same place as above -> done 
+Aug 6 - hide buyers and sellers from agents until at least 3 agents exist in the service city they are in -> not hiding them, But have a note to say we advertise after 3 local agents
+Aug 6 - Create a note for buyers/sellers viewing agents, letting them know that they should wait until at least 3 local agents are available before accepting any offers. -> done for all
+Aug 6 - Fix/finish the view of an agent  -> Looks nice enough 
+Aug 6 - Need a no-spam guarantee page created -> internal and external -> done but not linking to it from anywhere -> linking from agent view page for now -> 
+!Aug 6 - check that sign in email is sent upon paying -> error when creating agentInfo, But page progresses anyways -> email not found in paymentSuccess page -> should be fixed
+Aug 6 - show the message to agents about launching new city also if there's no buyers/sellers -> done
+Aug 6 - Need to update all of the emails to match our style, and include unsubscribe buttons etc -> maybe dont need the unsubscribe buttons for login/logout
+
+!Aug 7 - make customer login and logout pages(not emails) -> Created sign in and sign out routes -> started sign-in. But need to check if user exists etc -> Do later
+Aug 7 - Give the ability for buyers and sellers to request an offer from a certain agent -> seller request offer -> started RequestBasicOffer.jsx
+Aug 7 - Basically redoing basic offer flow for everyone -> 
+
+Aug 8 - Both sellers, buyers, and agent should be able to initiate an offer. Then respond back to those offers with counteroffers etc -> 
+Aug 8 - Seller can now start/request an offer with some basic terms -> the agent will see that offer -> 
+Aug 8 - Currently an agent can create new offers for buyers and sellers, And counter offers, and create updated/new offers.
+
+Aug 10 - Work on sellers point of view now -> need to start fresh on buyer/seller side. -> 
+Aug 10- Different possible ways to view offers:
+- Offers on agent profile as seller
+- Offers on agent profile as buyer
+- Offers on agent profile as buyer and seller(This indicates they are buying/selling in the same area)
+Aug 10 - Update RequestBasicOffer to use checkboxes instead of a select -> This doesnt really work, separate offers are needed for each property/buyerInfo
+Aug 10 - buyer/seller can now make the offer to the agent for each property or buyer Info. But they should be allowed to send more offers if they still have other properties -> 
+Aug 10 - BasicOffersOnAgent needs to return buyerInfo offers also -> created new db route for this  -> Done 
+Aug 10 - buyers need a view of their offers for buyerInfo specifically -> done(needs tested with an agents offer having been made on their buyerInfo) ->
+
+Aug 11 - seller/myAddress needs fixed and offers worked on etc -> done and sellers can see the offers on their address also. 
+Aug 11 - Need to make sure buyers/sellers current offers link to the agents page. or to the page where the offer can be accepted(ideally both) -> done, just goes to agents page
+Aug 11 - http://localhost:3000/protected/agent/sellers is only returning one user even if they have 2 addresses -> nevermind, just in a different city -> all good
+!Aug 11 - CreateBasicOffer needs to be updated for new offers as an agent -> done -> Need to verify counter offers let agents offer .9 or 0.9 -> 
+!Aug 11 - basicOffer document links havent been getting saved it seems -> 
+Aug 11 - Buyers and sellers should be able to accept an offer(if its from an agent only) -> BasicOfferView.jsx pages for buying and selling -> 
+Aug 11 - Both can view the offer/listing agreement, But we need to decide what happens next. 
+Aug 11 - How do we confirm and remove the users listing from all pages? -> Give buyer/sellers a button to "mark offer as accepted" once they sign agreement -> done
+- buyerInfo offer -> Done
+- Address offer ->done 
+Aug 11 - Need to deal with accepted offers accordingly -> set buyerInfo/address/offer with accepted status, done -> show the buyerInfo page only the accepted offer -> done
+Aug 11 - show myAddress page only the accepted offer -> done -> make agentProfile page show accepted offers in a good way -> done enough 
+Aug 11 - If address or buyerInfo has accepted offer, don't let them be accepted again -> done
+Aug 11 - show offers as Accepted to agents for addresses and buyerInfos -> done 
+Aug 11 - if a address has an accepted offer, hide it from agents in the tables, same for buyerInfo -> done
+Aug 11 - Need a accepted offers tab for agents, they cant see the users address or buyerInfo in the normal tables now -> done and working -> not super pretty
+!Aug 11 - Agents should get the contact info for a user once their offer has been accepted -> done -> We are hiding un-accepted offers contact info from user, but not the data -> 
+!Aug 11 - OfferMade on agent dashboards is not specific to if the logged in agent made an offer yet.
+Aug 11 - buyers only are not able to create an offer on the agent profile -> fixed 
+
+Aug 12 - Try to make the sign-in/sign-up process more reliable -> done
+Aug 12 - At least make sure they have a link to login if the signIn email isn't sent(maybe send a report with the error if the email isn't sent) -> 
+Aug 12 - for agents we give them a login link on their payment successful page. -> sellers -> done -> buyers -> done -> buyerAndSeller -> done
+
+
+Aug 12/13 - Look for last improvements/changes needed before officially launching :
+NEED:
+- Get production smtp server working -> in progress -> messages stuck in que, messaged support(prob account not unlocked) -> Fixed, updating "from name" with them
+- Update all permissions to work as expected and test/verify -> Need, This is a big project ->  
+- Check for text/grammar issues and update -> 
+- Make sure tables and things look good on mobile -> 
+WANT:
+- Photos for agent profiles -> Could either use links or build whole feature -> see how hard to implement, use links if hard -> 
+- email notifications for agents and users get/accept offers -> Not a must, Can build this pretty quickly and do manually at first -> will wait
+- prettier sign-in pages -> a want, not a need. -> will wait
+! March 27 - Need to make sure the above api call doesn't return user contact info unless that user has allowed that agent as a contact.
+!July 9 - permission to update my own user is not found
+
+
+
+Aug 13/14  - Update all permissions to work as expected and test/verify -> 
+Aug 13/14  - Start with api/protected and make sure permissions match what the route does, considering if the user is doing an action on their own data.
+Aug 13/14 -All of this is the basic steps, still need to go back and make sure users can only update their own account etc ->
+
+addresses:
+    addressesById -> address:read(agent needs to make offers, seller for basic offers and their own address,buyerSellers also need), address:write(seller,buyerAndSeller need to update their own address)
+    addressesBySeller ->every user needs address:read for sidebar Addresses?(should only be sellers and buyer/sellers),
+    addressesByCity -> agent needs address:read for sellers dashboard
+agentInfo:
+    agentInfoByAgentId -> agentInfo:read(agents need, ) agentInfo:write(agents need), 
+    agentInfoByCity -> agentInfo:read (all buyers/sellers/buyer/sellers need) 
+    agentInfoByServiceCity -> not used
+    numberOfLocalAgents -> agentInfo:read (agents need)
+basicOffers:
+    route.js -> basicOffer:create/main -> all users need
+    [basicOfferId] -> basicOffer:read/write -> all users need
+    basicOfferByAddress -> done
+    basicOfferByAgentAndAddress -> done 
+    basicOfferByAgentAndBuyer -> done
+    basicOfferByAgentAndBuyerInfo -> done
+    basicOfferByAgentAndSeller -> done
+    basicOfferByAgentAndUser -> done
+    basicOfferByBuyerId -> done
+    basicOffersByAgent -> done 
+    create:
+        buying -> done 
+        selling -> done
+    markAccepted:
+        buying -> done
+        selling -> done
+
+buyerInfo:
+    [buyerInfoId] -> buyerInfo:read(all users need), buyerInfo:write(buyer, and buyer/seller need) 
+    buyerInfoFromBuyer -> done
+helpers -> done
+notificationSettings:
+    [userId] -> notificationSettings:read/write/create -> all users need
+    route.js -> done
+permissions:
+    [permissionId] -> permission:read/write:delete(only super admins need)
+    byResource -> done
+    route.js -> done
+roles:
+    [roleId] -> roles:read/write/delete(only super admins need)
+    route.js ->
+stripe -> empty/done
+tickets -> done
+users:
+    [userId] ->user:read/write(everyone needs to update their own account)
+    addAllowedAgentContact -> done
+    agentById -> done
+    agentsByServiceCity -> user:main/doesn't seem like in use
+    buyers -> user:main (agents only need)
+    route.js -> no patch route for users, can we update myAccount basic user info? user:create(super admin only)
+
+
+
+Aug 13/14 - make sure number of local agents is being checked in the agents buyer dashboard also -> done
+Aug 14 - buyerAndSeller onboarding flow isn't getting state/city for sellers address -> fixed
+Aug 14 - fix seller onboarding -> actually works fine
+Aug 14 - Viewing agent as a buyer only throws an error -> fixed
+Aug 14 - http://localhost:3000/protected/basicOffers/counterOffer/asAgent/43 buyerId: basicOffer.buyerInfo.user.id || null, buyerInfo.user null here ->fixed
+Aug 14 - Listing agreements are not being used as the link(message is provided but doesn't open link) -> links aren't being saved when offers are created
+Aug 14 - all offers returned need to be ordered by created_at date. -> done for agents views -> myAddress -> buyerInfo -> done
+Aug when viewing an agents profile as a buyer/seller, multiple of the agents offers can be accepted.
+ We need to put something on the address/buyerInfo to signal no more offers can be accepted -> done, technically could still be done but they can't see the form
+Aug 14 - Need to think through the rest of what we show a buyer or seller once they actually accept an offer.
+Aug 14 - request feature tab for realtors?  -> done 
+Aug 14 - fix table data for agents viewing buyers -> done -> sellers -> done 
+
+Aug 15 - give buyerInfo a destinationCityAsWrittenByUser field and display to agents -> schema updated -> now being saved correctly on all forms
+Aug 15 - Dislay destinationCityAsWrittenByUser on buyer info view pages/tables for agents -> done
+Aug 15 - let agents offer a flat fee for offers on buyer agents -> done, and buyers can request. now display it correctly ->
+Aug 15 - on agentProfile and buyerInfo view page -> done 
+Aug 15 - make protected/views work off the permissions -> 
+
+
+Aug 15 - if a buyerInfo or address has an accepted offer, hide it from agents view(don't return them from the db at all actually) -> already done
+Aug 15 - When agents are viewing their accepted offers, they should be able to mark them as contacted or something so they can be filtered out or at least orderBy -> done
+Aug 15 - once a buyer or seller accepts an offer. it should redirect them to some type of success/next steps page -> done 
+Aug 15 - Now need the same for agents -> they should be able to view accepted offers and contact them -> done, but not exactly perfect
+! March 27 - Need to make sure the above api call doesn't return user contact info unless that user has allowed that agent as a contact.
+
+Aug 12/13/15 - Look for last improvements/changes needed before officially launching :
+NEED:
+- Check for text/grammar issues and update -> 
+WANT:
+- Super Admin dashboard dashboard? -> 
+- Photos for agent profiles -> Could either use links or build whole feature -> see how hard to implement, use links if hard -> 
+- email notifications for agents and users get/accept offers -> Not a must, Can build this pretty quickly and do manually at first -> will wait
+- prettier sign-in pages -> a want, not a need. -> will wait
+
+Aug 15 - Super Admin dashboard dashboard -> working, Need to block these routes if not superAdmin:read permissions -> done on view and api
+
+Aug 16 - Need to make super admin dashboard more useful/informative and prep for a regional admin system ->
+- Reports table for super admin -> 
+
+Aug 19 - give contact info on property info page for realtors with accepted offers -> done 
+
+Aug 12/13/15/19 - Look for last improvements/changes needed before officially launching :
+NEED:
+- Check for text/grammar issues and update -> done 
+- Photos for agent profiles -> Could either use links or build whole feature -> see how hard to implement, use links if hard -> links done
+- Social links? for agent -> able to save -> need to display on profile as links ->done 
+WANT:
+- Super Admin dashboard dashboard? -> done enough -> 
+- email notifications for agents and users get/accept offers -> Not a must, Can build this pretty quickly and do manually at first -> will wait
+- prettier sign-in pages -> a want, not a need. -> will wait
+
+Aug 20 - page telling agents how to use their profile picture URL -> done 
+Aug 20 - agents accepted offers on mobile fixed -> done 
+
+Aug 20 - Fix interchanging use of realtor vs agent -> maybe ?
+
+Aug 22 - Complete api runthrough to make sure routes are not returning data to unVerified users -> Nothing major exposed. 
+Aug 22 - Redo about page -> move about page to be below the landing page content -> done 
+
+
+Aug 22 - default commission should only allow numbers % -> done and removed license url
+!Aug 22 - Image url is to hard on mobile -> nothing done yet
+
+
+Aug 25 - agents phone numbers look bad on mobile, need to stack them -> 
+Aug 25 - Re-work the seller onboarding flow to match the buyer onboarding flow(we want the user info first) -> works but loses state if refreshed etc
+Aug 25 - Make all onboarding routes not rely on state alone -> 
+!Aug 25 - unverifiedUsers/agent/getEmailOnly should only return emails if the role is = agent
+!Aug 25 - Agents should only be able to get info from api once their subscription status is active
+! add redirect import for all routes :
+import { redirect } from "next/navigation";
+
+Aug 27 - remove need to save state for onboarding routes -> 
+    Agent -> done
+    Seller -> done
+    Buyer -> done
+    Buyer and Seller -> done
+
+Aug 27 - if an account with the email already exists, they should be told to sign in, Then if they are missing either an address or buyer info or both, redirected to that page in the onboarding flow and let finish.
+Aug 27 - redirect each user role type to correct place in onboarding flow depending:
+    Agent -> done 
+    Seller -> done
+    Buyer -> done
+    Buyer and Seller -> done
+
+
+
+
+!Need do a giant walkthrough of who has what permissions and what exactly is returned for each route
+!Walk through test app only through api:
+
+As no role/account:
+
+
+As seller:
+
+http://localhost:3000/api/protected/agentInfo/agentInfoByCity/168 -> shouldn't return stripeCustomerId -> done
+http://localhost:3000/api/protected/addresses/addressBySeller/73 -> only returns their own info -> done
+http://localhost:3000/api/protected/basicOffers/basicOfferByAddress/22 -> shouldn't return stripeCustomerId -> done 
+http://localhost:3000/api/protected/users/agentById/86 -> shouldn't return stripeCustomerId -> done 
+http://localhost:3000/api/protected/basicOffers/72 -> shouldn't return stripeCustomerId -> done 
+http://localhost:3000/api/protected/basicOffers/basicOfferByBuyerId/73 -> shouldn't return stripeCustomerId -> done
+
+As Buyer:
+http://localhost:3000/api/protected/basicOffers/basicOfferByBuyerId/73 -> shouldn't return stripeCustomerId -> done
+
+As Buyer/Seller:
+http://localhost:3000/api/protected/basicOffers/basicOfferByBuyerId/73 -> shouldn't return stripeCustomerId -> done
+
+As Agent: 
+
+
+
+
+
+
+
+
+
+
+
+
+Aug 26/27/28 - Document all api calls made and delete unused -> 
+--- PROTECTED ---
+addresses:
+    addressById -> used in CreateBasicOffer,AddressDetails,MyAddressComponent,Questions ->
+         should only be able to get if agent or my address = addressId only post if my address id = addressId -> 
+         Omit phone number and email from this query -> done 
+    addressBySeller -> used in ReceivedBasicOffersDashboard,SidebarAddresses,LocalAgents,BuyerAndSellerAgents,RequestBasicOffer ->
+        Only able to view if your id matches seller id -> done 
+    addressesByCity -> used in AgentSellersDashboard -> ommitted user email/phone and basicOffer info from being returned  -> done
+agentInfo:
+    agentInfoByAgentId -> used in AgentSellersDashboard,AgentInfoEditFieldsForMyAccount,MyAccount page -> done 
+    agentInfoByCity -> used in LocalAgents, BuyerAgents,BuyerAndSellerAgents -> done 
+    agentInfoByServiceCity -> unused -> deleted
+    numberOfLocalAgents -> used in AgentSellersDashboard -> done 
+basicOffers:
+    route.js -> used in BasicOffers -> done 
+    [basicOfferId] ->used in ContactInfo,BasicOfferCounter,BasicOfferView x2,AcceptBasicOffer -> 
+        Need to be an agent or the offers addressId or buyerId needs to match one of yours -> 
+    basicOfferByAddress -> used in RecievedBasicOffersDashboard,BasicOffersOnAddress,MyAddressComponent
+    basicOfferByAgentAndAddress -> used in AddressDetails
+    basicOfferByAgentAndBuyer -> unused -> deleted
+    basicOfferByAgentAndBuyerInfo -> used in BuyerInfo
+    basicOfferByAgentAndSeller -> unused -> deleted
+    basicOfferByAgentAndUser -> used in BasicOffersOnAgent
+    basicOfferByBuyerId -> used in BasicOffersOnBuyerInfo
+    basicOffersByAgent -> unused -> deleted
+    create:
+        buying ->  used in BuyerInfo,BasicOfferCounter,CreateBasicOffer,RequestBasicOffer
+        selling -> used in CreateBasicOffer,BasicOfferCounter,RequestBasicOffer
+    markAccepted:
+        buying -> used in MarkOfferAsAccepted
+        selling -> used in MarkOfferAsAccepted
+
+buyerInfo:
+    [buyerInfoId] -> used in CreateBasicOffer, BuyerInfo, BuyerInfoForm
+    buyerInfoFromBuyer -> used in BuyerAgents,BuyerInfoForm,RequestBasicOffer
+!helpers -> seems unused, verify -> deleted
+notificationSettings:
+    [userId] ->used in NotificationEditFields, MyAccount page
+    route.js -> used in NotificationEditFields
+permissions:
+    [permissionId] -> used in EditFields, PermissionsView,EditFields,PermissionView(wrong view name here)
+    byResource -> unused -> deleted
+    route.js -> used in MainList,CreateFields,EditFields
+reports:
+    route.js -> used in FeatureRequestForm, GetHelpInternalForm, MainList, GetHelpForm, paymentSuccess page
+roles:
+    [roleId] -> used in EditFields,RoleView
+    route.js -> used in CreateFields,MainList
+stripe -> empty -> deleted
+tickets -> leaving for historical reasons
+users:
+    [userId] -> used in PersonalInformationFields, EditFields(superAdmin), UserView(superAdmin) -> done 
+    addAllowedAgentContact -> used in AgentProfile -> good enough -> not even using this anymore
+    agentById -> UpdatePaymentPage, AgentProfile -> done 
+    agentsByServiceCity -> unused -> deleted
+    buyers -> used in AgentBuyersDashboard -> done 
+    profilePicture -> ProfilePicture.jsx -> done 
+    route.js -> used in MainList(superAdmin),CreateFields(superAdmin),  -> agents have this permission, why? for buyers -> done
+
+
+
+
+
+
+
+
+--- UNPROTECTED --- -> Done as much as I can do here
+addresses:
+    connectCityAndState ->  AddressInfoForm, AddressForm -> done(has catcher) and checks for user 
+    connectToSeller -> unused -> deleted
+    route.js -> unused -> deleted
+agentInfo:
+    route.js -> AgentInfoForm -> done, checks for user and catcher 
+buyerInfo:
+    route.js -> BuyerInfoForm for newBuyer and newBuyerAndSeller -> catcher and checks for user
+cities:
+    citiesByState -> used in a ton of places -> not needed
+reports:
+    route.js -> FeatureRequestForm,GetHelpInternalForm,GetHelpForm,paymentSuccess page -> Nothing I can really do for these
+states:
+    route.js -> used in a ton of places -> not needed
+stripe:
+    createPaymentIntent -> CheckoutPage -> done 
+    webhook -> called from external source -> done 
+unverifiedUsers:
+    agent ->
+        getEmailonly -> paymentSuccess page, BuyerInfoForm(using this for another type of user?) -> remove need for this from buyerInfoForm -> done -> only returns agent emails now
+        route.js -> UserForm(newAgent) -> done with catcher
+    buyer -> UserForm(newBuyer) -> Nothing I can really do here -> 
+    buyerAndSeller -> UserForm (newBuyerAndSeller) -> nothing I can do here
+    seller -> MainForm(i think this is not used anymore), UserForm(newSeller) -> nothing I can do 
+waitlistContacts:
+    route.js -> WaitlistFormSection, Mainlist(superAdmin) -> removed ability to post
+
+
+Aug 27 - Check if email or phone exists when user is trying to create new account, and deal with accordingly
+    Agent -> done
+    Seller -> done
+    Buyer -> done 
+    Buyer and Seller -> done
+
+Aug 29 - Convert any images to load from local -> done 
+
+Sep 2 - Tried some marketing ads, only got fake users and didn't have enough to spend on actual paid marketing.
+
+Sep 5 - Think of ways to spend any investment money along with how much I want to raise.
+
+
+
+
+
+
+Private outreach contacts and networking notes moved offline.
+
+!Aug 25 - unverifiedUsers/agent/getEmailOnly should only return emails if the role is = agent
+!Aug 25 - Agents should only be able to get info from api once their subscription status is active
+! add redirect import for all routes :
+import { redirect } from "next/navigation";
+
+
+Sep 23-25 - Finish working on pitch deck -> done, only unsure is the valuation and raise amount
+Sep 23-25 - Move Feature requests tab into it's own "My Account" section -> done
+!Sep 23-25 - Request interview with agent feature -> In app messaging? -> 
+Sep 25 - Let us negotiate for you extra feature? -> 
+Sep 25 - Buyer and seller referal program? -> ideally non-monetary -> 1-click pre-drafted email/text ->
+Sep 25 - Realtor referal program? -> ideally non-monetary -> 1-click pre-drafted email/text ->
+
+content ideas: this or that, before and after, colorization is important,
+private outreach notes redacted
+
+Oct 2-3 - make sure Realtors verify with their brokerage the minimum commissions they can charge clients -> add minimumListingAgentCommission to myAccount page -> done
+Oct 2-3 - Make sure myAccount mobile icon shows as white always against the black background(showed black for a user) -> added text-white class -> done
+Oct 2-3 - Add website link for Realtors to share -> added websiteUrl to AgentInfo -> visible on Realtors myAccount page -> Savable on the realtors myAccount page -> Need to display on clients view of Realtors account pages -> done 
+Oct 2-3 - add default buyer agent flat fee commission field for agentInfo -> visibale in Realtor myAccount page -> Savable by Realtor on myAccount page -> Need to display on clients view of Realtors account pages -> done
+
+
+Oct 2-3 - Add “Are you pre-approved?” question to buyerInfo forms and displays to Realtors ->  wont save as anything but true ->
+-> Boolean() method always returning true -> changed to use Strings for now ->  added to agents views of buyer info -> done
+Oct 2-3 - add “How many stories do you want your house to be?” quesiton to buyerInfo forms and display to realtors. -> 
+-> decided to not use on buyer info -> maybe on addressInfo -> 
+Oct 2-3 - Add “property type: single family, multi-family” question to buyerInfo forms and displays to realtors. -> ignoring for now
+Oct 2-3 - Add “Are you an investor or house flipper? Will this be your primary residence?” question to buyersInfo forms and displays to realtors. -> 
+-> added to agents views of buyer info -> done
+
+Oct 2-3 - Consider other ways of dealing with pricing → This Realtor is early in their career and said they would probably pay $250 a month to try it for a while. But wouldn’t be able to try it for $1,000 a month.
+Oct 2-3 - In app messaging between Realtor and users → maybe a prompt for buyers/sellers to give realtors their contact info early? -> 
+Oct 2-3 - make sure Realtors don’t get displayed based on the date they signed up(or at least make sure it’s the first people to sign up staying at the top) -> 
+
+!Oct 6 - Sign up testing round -> buyerAndSeller signup is good -> buyer sign up is good -> seller sign up is good -> Realtor sign up ->
+added agent-read and agent-main permission to agent role in dev(already in prod) -> account wasn't set to active (webhook not running or aimed correctly?) -> done but would be nice to test in production again before launching.
+
+!Oct 13 - Test agent signup in production  before launching again ->
+
+Oct 14 - Make pricing more available to everyone? -> Add area based Realtor pricing model? -> I think we'll keep consistent pricing for now
+Oct 14 - Allow Realtor teams to sign up -> Just create discounted rate for certain teams? -> I think we'll keep consistent pricing for now
+
+Oct 15 - Make every user get notificationSettings set to true when signing up -> done
+Oct 15 - Email notifications for Realtors -> make sure to check if notifications are approved. -> Realtors get new offer emails ->
+done for selling -> for buying -> done
+Oct 15 - buyers and sellers get email offers from Realtors -> done
+
+Oct 16 - email to agents when offer is accepted -> done -> email to admin email when offers are accepted -> check links as realtor -> done
+Oct 16 - email to agents when new buyer or seller completes sign up -> done and links checked
+Oct 16 - email to admin when new buyer or seller completes sign up -> 
+
+Oct 17 - dev build throwing error -> just needed the env variable to show up and redeploy 
+Oct 17 - Need to deal with emails that can't be sent because of hard bounces etc, preventing signup -> moved the sendEmail functions into try catch -> done
+
+!Oct 24 - !FIX REDIRECT ON ALL ROUTES -> email links dont work when not logged in -> started signIn method that routes correctly
+
+Oct 26 - pass callbackURL to the nextAuth signIn page -> Make new signIn page that can redirect based on params passed in url -> not working as expected
+
+Oct 29-30 - I dont think i can use an email sent to sponsors about a new buyer, for sign in. -> 
+
+
+
+
+---------------
+
+Nov 11 meeting -
+first-time buyers discussion - 
+main concern - 99% of people going to realtor.com and gaining marketshare is really hard against a big company.
+
+
+---------------
+
+!Nov 14 - Partner with companies who are helping their employees relocate on a regular basis -> Need some type of scale to do this -> 
+!Nov 14 - Partner with Military and other government agencies -> Need some type of scale to do this -> 
+
+Nov 19 - Adjusted landing page wording -> Added Moneyback guarantee to Realtors offer -> done
+Nov 19 - Lowered Realtors price to $250 and $25 first month -> done
+Nov 19 - Create a moneyback guarantee page/link -> done
+
+Nov 20 - update learn more page to tell buyers and sellers that we dont share their contact info until they are ready. -> done
+
+!Nov 22 - Figure out if i can implement letting real estate teams sign up for the platform somehow?
+
+Nov 24 - Add brokerage name to be displayed on account -> Savable from MyAccount page 
+
+Dec 15 - Make brokerage name visible on the agents profile -> done
+
+Dec 15 - Realtor profile preview -> done -> back button is hidden -> fixed
+
+Dec 15 - Add savings calculator? ->
+
+Dec 15-17 -> continue working on a demo -> Write script for Realtor demo ->
+
+Realtor demo script -> 
+
+Show how easy sign up is -> record signing up from the homepage -> 
+
+
+!Jan 12 - Pay title companies to use modern realtor and suggest it to their customers -> partner with mortgage investors group? -> 
+How can we incentivise them?:
+1. Offer a referral fee for every successful transaction that originated from their client referrals. This aligns their financial success with your growth.
+2. Create a unique offer for clients referred by mortgage lenders, like discounted services, access to premium tools, or faster processing for pre-qualified buyers
+3. Partner with lenders for co-branded content like guides, webinars, or events to showcase how your platform complements their services. This adds value for their clients and reinforces your relationship
+4. Show a mark on buyers or sellers profile when they have come from MIG, which lets thir preferred Realtors
+
+Pros:
+1. might help us create reviews of certain local Realtors.
+2. MIG deepens their involvement in the process.
+
+Problems:
+1. MIG might be afraid to suggest a site where they are not in control of the quality of local Realtors. -> 
+2. Lenders may worry about being one of many lenders on the platform, leading to competition or diluting their brand. -> 
+Start with MIG as the only lender in TN. 
+3.  Lenders may hesitate if they fear your platform could harm their reputation if it’s not perceived as reputable, secure, or professional.->
+4. Lenders might worry about the operational burden of managing referrals or onboarding clients through your system. ->
+Give them a way to easily enter and monitor referrals. As well as payments back to them etc.
+5. 
+
+Jan 13 - create a "get pre-approved" section on our landing page that showcases local mortgage lendors for a given state or area ->
+
+!!!jan 13 - REVIEW TERMS page -> done -> Create privacy page and review -> finish reviewing -> 
+!Jan 13 - away status for Realtors? -> 
+!Jan 13 - allow agents to pass or hide certain offers from their view -> 
+Jan 13 - Create a ranking algo -> Maybe when we have more Realtors -> done for now
+Jan 13 - only show footer when not signed in -> done 
+Jan 13 - let people delete their account -> 
+Jan 13 - Find a way to determine if leads and realtors are still active -> 
+Jan 13 - Add careers page that has no careers or not showing pay -> done 
+
+!Jan 15 - Fix iphone se sign up -> done
+
+!Jan 19 - remove preview profile from buyer and seller myAccount view -> done 
+
+!Jan 23-24 - https://activeprospect.com/blog/fcc-lead-generation -> Figure out how to be compliant -> FCC 1-to-1 consent compliant -> done
+add that to landing page under Realtor section -> done 
+add into the alert/confirm modal that accepting an offer from a Realtor means that they are okay with recieving texts or calls from them -> done 
+
+!Jan 23-24 - Prevent double submission of forms(watched user sign up) -> 
+
+Jan 31 - Add in a find a Realtor free negotiation service? ->
+
+Nov 18 - Get modern realtor going again -> check all services and make list of needs:
+smtp/postmark -> working locally or in production sending to internal test inbox
+vercel hosting -> production build up, using preview branch. Need to finish test build
+supabase database -> local development and production db's up and seeded with basic roles and data.
+
+
+
+Nov 28 2025 - got all of the basic services up again. -> Done
+Nov 28 - Remove the pay portion of Realtor sign-up -> Didn't do, just changed price down to $20 and got it working in prod
+Nov 28 - Look at changing the website url or finding one that works better? -> get a test/demo environment working. -> Got new prod env -> 
+new prod url is modern-realtors.com and new demo/preview url is modern-realtors-demo.com
+Nov 28 - Check that we have the required legal docs for people signing up. -> later
+
+Nov 29 - Referral program? -> Realtors who refer other Realtors get 25% of the monthly fees that realtor pays.
+Nov 29 - got new domains purchased and setup. 
+Nov 29 - google search said new urls were unsafe -> signed up to google search console and requested review.
+
+Nov 30 - Need to do a full check that things are working. -> everything seems to be working.
+Nov 30 - make realtor profile more impressive, give realtors a good chance to show off their experience and value to buyers and sellers. -> 
+
+Dec 4 - Make a pitch deck type thing for Realtors to show platform. -> demo url for Realtors -> decided not to do this. ->
+Easier to just show the landing page and improve that at the same time as showing realtors.
+
+Dec 4 - converted the images to use the normal upload formatting. -> done and working locally and in prod.
+
+Dec 5 - make the website emblem the modern realtor emblem -> done
+Dec 5 - Let home sellers upload a few home photos? -> started with just a single photo. -> done
+
+Dec 7 - Was having some db connection issues, forgot to add ?pgbouncer=true to end of uri  -> seems to have fixed issues so far 
+
+Dec 7,8, 10, 11 - custom sign in and out pages? -> 
+Dec 7,8, 10, 11 - Go through mobile and make list of what needs to be updated:
+    - "/" looks okay
+    - "signups" look good
+    - "/protected/myAccount" needs the photo upload updated -> done
+    - "/protected/seller/myAddress" inputs need to be correct width and photo upload needs to be cleaner -> in progress -> Done
+    - "/protected/buyerAndSeller" re-evaluate agent fields displayed on mobile. -> should display review data -> done
+    - "/protected/seller" re-evaluate agent fields displayed on mobile. -> should display review data -> done
+    - "/protected/buyer" re-evaluate agent fields displayed on mobile. -> should display review data -> done
+
+Dec 11, 12 - Add reviews/rating? -> offer to transfer them from another official site? -> created a Review model that connects to AgentInfo -> 
+dont forget to run db push into the prod env -> create api route to add a review for an agentInfo. -> create and ger routes done ->
+create a page for buyers/sellers to create reviews once they accept an offer with that agent -> done -> display the average of the reviews of the agent on their profile -> 
+and the # of reviews ->  done but looks ugly, will fix looks when doing whole agentProfile page redo. 
+Dec 12 - check demo and production env for functionality -> check that can view buyer info -> seems to be working, changed the port of the database url 
+
+Dec 12, 13 - 
+    - "/protected/agentProfile" needs a complete redo of the main text content. Layout is horrible. -> done
+
+Dec 13 - Need to escape certain apostrophe -> done
+Dec 13 - Estimated budget apostrophe -> done 
+
+Dec 13 - make agent profile preview match new agent profile page -> done
+Dec 13 - "/protected/agent/sellers" and "/protected/agent/buyers" re-evaluate agent fields displayed on mobile -> change "has offers" to "offer created" ? -> done
+maybe just have a different highlighted border and tag for this -> done
+
+Dec 13 - protected/agent/buyers/buyerinfo/[buyerinfoid] -> make look better on mobile especially with active offers -> done
+Dec 13,14 - protected/addressDetails/[addressid] -> redo styling with mobile offers especially -> 
+Dec 13 - problem, are realtors able to accept offers right now? only buyers or sellers should be able to -> or is that correct? ->
+ Looks like the agent is seeing the wrong version of a buyer offer -> fixed
+
+Dec 14 - protected/agent/sellers and buyers are showing addresses and buyerInfo even if they already have accepted offers -> fixed
+
+Dec 14, 15 - Clean up all of the demo data -> done
+Dec 14, 15, 16 - Verify all functions are working as expected -> in progress -> 
+    - Realtor created and profile updated preview looks good
+    - created buyerAndSeller and updated address details -> Local agents page is showing realtor and mobile looks good -> agentProfile looks good
+    - buyerAndSeller myAccount page looks good and saves 
+    - buyerAndSeller made offer to agent for buyerInfo and address -> Looks good, maybe make page refresh after an offer is sent? 
+    - realtor made counter offer to address and buyerInfo
+    - buyerAndSeller accepts both counter offers -> submitted a review -> Review appeared on agent profile correctly 
+    - acceped offers appeared on buyerAndSeller address and Home search info pages correctly 
+    - Realtor can no longer see the buyerAndSeller on the "sellers" or "buyers" dashboards, which is correct.
+    - Realtor can see the address and buyerInfo showing up in their accepted offers now, which is correct
+    - property details and buyerInfo details all look good from realtor perspective.
+
+Dec 15, 16 - Check why the automated emails arent sending -> fixed, hard-coded from email address wasn't updated. 
+!Dec 15, 16 - Change this to an auction model? -> or maybe have an option for this? 
+
+Dec 16 - get trade name as Modern Realtor, Inc -> done
+Dec 16 - Update email templates to match modern looks -> done
+Dec 16 - Make custom sign in and sign out pages -> done 
+
+Dec 17 - Redo landing page -> Done
+Dec 17 - The links in the emails dont work -> maybe just link to the sign in page -> done
+Dec 17 - When a new Realtor signs up notify the internal support email to reach out, say hello, and verify their license number -> done 
+
+Dec 17, 20 - Clean the demo data and walk through the whole flow one more time and note any issues or ideas -> 
+    - Maybe make it more clear for new realtors that they need to update their profile once logged in -> same thing for sellers with their address -> realtor done
+    - Incomplete profile sign out button doesnt work ->  fixed
+    - sign up flow sometimes gets broken when you havent paid -> now if a user doesnt complete signup, it wont let them login and give them the chance to finish their profile -> done
+
+Dev 30 - unfinished realtor signup is missing the stripeCustomerId -> fixed
+Dec 30 - when sellers or buyersAndSellers login, show a modal that can redirect them to their address to finish inputing info -> did this for all users
+
+------------------------------------------------------- END OF 2025 -------------------------------------------------------
+
+------------------------------------------------------- START OF 2026 -------------------------------------------------------
+
+!Jan 2 - if realtor has no img it throws error when viewed by clients -> fixed -> only show realtors if license has been verified 
+
+Jan 3 - Make realtors unable to make offers unless license has been verified and send them email once it is verified -> undone -> License not required at the moment 
+Jan 3 - Make admin interface where regional admins and super admins can verify realtor license. make sure to save who verified it -> will just use supabase for now 
+
+Jan 3 - How can we be extra sure the person who signed up is who they say they are? -> not really a practical way without manual verification.
+Jan 3 - format phone numbers when users are signing up -> done
+
+Jan 5 - Update the careers page -> done 
+Jan 5 - Look through the complete flow and check for any last changes -> done
+    - When offers are made the send offer button should show a spinner. -> done
+    - Search for Alert( and update all notifications shown to the users. -> updated some of them 
+    - What happens when a buyer or Seller starts working with a realtor but doesnt accept an in-app offer? (in theory realtors will encourage them so they get reviews)
+    - If a buyer or seller hasn't been active or accepted an offer in a certain amount of time, how do we deal with that? -> maybe just hide them from being returned from the api? -> for now will just manually manage this.
+    - Give Realtors a way to request that we import reviews from Realtor.com? -> done 
+    - in the sign up flow, all of the "Next" buttons should have a spinner and be disabled until the api call is finished. -> done for agents
+
+Jan 5 - Admin page needs?:
+    - ability for super admins to add realtor reviews easily ->
+    - Ability for super admins to verify realtor licenses easily (should log who did it) -> 
+    - Ability for super admins to read feature requests and support tickets -> 
+
+Jan 6 - Give realtors a button to send an email requesting a review from their accepted offer/clients -> can do later
+
+Jan 6 - Once Realtors sign up, they should be sent an email letting them know we are verifying their licence and their profile will show verified in 24 hours or less -> done 
+Jan 6 - agents view of property details shows the owners name when it shouldnt -> same thing for buyerInfo -> ignore for now and see if we have problems
+Jan 6 - Payments page for Realtors should mention that payments will show up under the business billing descriptor -> might of fixed in stripe, need to test -> fixed 
+
+!Jan 6 - Test production payment/onboarding flow for Realtors -> working 
+Jan 6 - Testing onboarding flow and all use cases in production ->works
+Jan 6 - if agent doesnt have a profile picture, their preview page throws an error -> fixed
+
+Jan 13 - Have a team sign up flow for agents -> Cost 5x the individual agent sign up ? or better to just ask individual agents to sign up? -> I can manually help sign up teams ->
+Jan 13 - when a Report is written, send an email to NEXT_PUBLIC_SUPPORT_EMAIL with the info .

@@ -1,0 +1,324 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_DIRECT_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "darwin-arm64"]
+}
+
+model Account {
+  id                Int     @id @default(autoincrement())
+  userId            Int
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  sessionToken String   @unique
+  userId       Int
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id                       Int                   @id @default(autoincrement())
+  firstName                String
+  lastName                 String
+  email                    String                @unique
+  phoneNumber              String                @unique
+  emailVerified            DateTime?
+  image                    String?
+  accounts                 Account[]
+  sessions                 Session[]
+  tempProfilePicUrl        String?
+  allowedAgentContacts     String[]
+  roleId                   Int?
+  roleName                 String?
+  role                     Role?                 @relation(fields: [roleId], references: [id])
+  addressId                Int?
+  stripeCustomerId         String?               @unique
+  stripeSubscriptionId     String?
+  stripeProductId          String?
+  stripeSubscriptionStatus String?
+  address                  Address[]
+  finishedSellerOnboarding Boolean               @default(false)
+  basicOffer               BasicOffer[]
+  buyerInfo                BuyerInfo?
+  finishedBuyerOnboarding  Boolean               @default(false)
+  agentInfo                AgentInfo?
+  notificationSettings     NotificationSettings?
+  createdAt                DateTime              @default(now())
+}
+
+model BuyerInfo {
+  id        Int  @id @default(autoincrement())
+  userId    Int  @unique
+  addressId Int? @unique
+
+  timeline                       String
+  destinationCityAsWrittenByUser String
+  destinationCountry             String  @default("United States of America")
+  budget                         String?
+  sellingStatus                  String?
+  homeDiscoveryExpectations      String?
+  bedroomsWanted                 String?
+  bathroomsWanted                String?
+  squareFeetWanted               String?
+  propertyTypeWanted             String? @default("Single Family Home")
+  hoaWanted                      String?
+  specialRequirements            String?
+
+  preApproved       String? @default("No")
+  preApprovalAmount String?
+  investor          String? @default("No")
+
+  acceptedOfferId  Int?
+  acceptedOffer    Boolean?     @default(false)
+  destinationState State        @relation(fields: [stateId], references: [id])
+  stateId          Int
+  destinationCity  City         @relation(fields: [cityId], references: [id])
+  cityId           Int
+  user             User         @relation(fields: [userId], references: [id])
+  address          Address?     @relation(fields: [addressId], references: [id])
+  basicOffer       BasicOffer[]
+  createdAt        DateTime     @default(now())
+}
+
+model AgentInfo {
+  id                            Int      @id @default(autoincrement())
+  userId                        Int      @unique
+  serviceCityId                 Int
+  defaultSellerCommission       Float
+  minimumListingAgentCommission Float?
+  brokerageName                 String?
+  defaultBuyerCommission        Float
+  defaultBuyerCommissionFlatFee Float?
+  licenseUrl                    String?
+  licenseNumber                 String?
+  licenseVerified               Boolean  @default(false)
+  socialUrls                    String[]
+  websiteUrl                    String?
+  facebookUrl                   String?
+  instagramUrl                  String?
+  linkedinUrl                   String?
+  twitterUrl                    String?
+  youtubeUrl                    String?
+  tiktokUrl                     String?
+  bio                           String?
+  soldHomesCount                Int      @default(0)
+  yearsOfExperience             Int?
+  Reviews                       Review[] @relation("AgentReviews")
+  user                          User     @relation(fields: [userId], references: [id])
+  serviceCity                   City     @relation(fields: [serviceCityId], references: [id])
+  createdAt                     DateTime @default(now())
+}
+
+model Review {
+  id          Int      @id @default(autoincrement())
+  agentInfoId Int
+  reviewerId  Int?
+  rating      Int
+  title       String
+  content     String
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  agent AgentInfo @relation("AgentReviews", fields: [agentInfoId], references: [id])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Role {
+  id     Int  @id @default(autoincrement())
+  userId Int?
+
+  name        String
+  description String
+  permissions PermissionsOnRoles[]
+  users       User[]
+  createdAt   DateTime             @default(now())
+}
+
+model Permission {
+  id       Int    @id @default(autoincrement())
+  resource String
+  type     String
+
+  roles     PermissionsOnRoles[]
+  createdAt DateTime             @default(now())
+}
+
+model PermissionsOnRoles {
+  role   Role @relation(fields: [roleId], references: [id])
+  roleId Int
+
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  permissionId Int
+
+  @@id([roleId, permissionId])
+}
+
+model Ticket {
+  id          Int    @id @default(autoincrement())
+  title       String
+  description String
+}
+
+model WaitlistContact {
+  id        Int      @id @default(autoincrement())
+  email     String
+  userType  String
+  createdAt DateTime @default(now())
+}
+
+model Address {
+  id                   Int          @id @default(autoincrement())
+  street               String
+  cityAsWrittenByUser  String
+  zip                  String
+  country              String       @default("United States of America")
+  county               String?
+  squareFeet           String?
+  lotSize              String?
+  propertyType         String?
+  hoa                  String?
+  bedrooms             String?
+  bathrooms            String?
+  yearBuilt            String?
+  preferredAskingPrice String?
+  timeline             String
+  extraInfoForAgent    String?
+  virtualTour          Boolean?
+  videoWalkthrough     Boolean?
+  droneFootage         Boolean?
+  professionalPhotos   Boolean?
+  staging              Boolean?
+  acceptedOffer        Boolean?     @default(false)
+  frontImageUrl        String?
+  kitchenImageUrl      String?
+  livingRoomImageUrl   String?
+  mainBedroomImageUrl  String?
+  mainBathroomImageUrl String?
+  backyardImageUrl     String?
+  acceptedOfferId      Int?
+  userId               Int?
+  user                 User?        @relation(fields: [userId], references: [id])
+  basicOffer           BasicOffer[]
+  buyerInfo            BuyerInfo?
+  state                State        @relation(fields: [stateId], references: [id])
+  stateId              Int
+  city                 City         @relation(fields: [cityId], references: [id])
+  cityId               Int
+  createdAt            DateTime     @default(now())
+}
+
+model BasicOffer {
+  id                           Int        @id @default(autoincrement())
+  agentId                      Int
+  sellerId                     Int?
+  buyerId                      Int?
+  buyerInfoId                  Int?
+  addressId                    Int?
+  message                      String
+  commissionOfferPercentage    Float?
+  commissionOfferFlatFee       Float?
+  listingAgreementDocumentLink String?
+  buyerAgreementDocumentLink   String?
+  agentContacted               Boolean    @default(false)
+  buyOrSell                    String
+  createdBy                    String     @default("agent")
+  status                       String     @default("Created")
+  agent                        User       @relation(fields: [agentId], references: [id])
+  address                      Address?   @relation(fields: [addressId], references: [id])
+  buyerInfo                    BuyerInfo? @relation(fields: [buyerInfoId], references: [id])
+  createdAt                    DateTime   @default(now())
+}
+
+model State {
+  id              Int               @id @default(autoincrement())
+  name            String
+  live            Boolean           @default(false)
+  city            City[]
+  addressId       Int?
+  address         Address[]
+  BuyerInfo       BuyerInfo[]
+  SponsoredLender SponsoredLender[]
+  createdAt       DateTime          @default(now())
+}
+
+model City {
+  id        Int         @id @default(autoincrement())
+  name      String
+  live      Boolean     @default(false)
+  state     State       @relation(fields: [stateId], references: [id])
+  stateId   Int
+  addressId Int?
+  address   Address[]
+  BuyerInfo BuyerInfo[]
+  AgentInfo AgentInfo[]
+  createdAt DateTime    @default(now())
+}
+
+model SponsoredLender {
+  id           Int      @id @default(autoincrement())
+  name         String
+  url          String
+  tempImageURL String
+  live         Boolean  @default(false)
+  state        State    @relation(fields: [stateId], references: [id])
+  stateId      Int
+  createdAt    DateTime @default(now())
+}
+
+model CareerPosting {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  pay         String
+  type        String
+  hours       String
+  address     String
+  url         String
+  createdAt   DateTime @default(now())
+}
+
+model Report {
+  id           Int      @id @default(autoincrement())
+  email        String
+  phoneNumber  String?
+  description  String
+  internal     Boolean  @default(false)
+  notesFromDev String?
+  createdAt    DateTime @default(now())
+}
+
+model NotificationSettings {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  email     Boolean  @default(true)
+  sms       Boolean  @default(true)
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}

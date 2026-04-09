@@ -1,0 +1,16 @@
+-- AlterTable
+ALTER TABLE "Address" ADD COLUMN     "bathrooms" TEXT,
+ADD COLUMN     "bedrooms" TEXT,
+ADD COLUMN     "county" TEXT,
+ADD COLUMN     "droneFootage" BOOLEAN,
+ADD COLUMN     "extraInfoForAgent" TEXT,
+ADD COLUMN     "hoa" TEXT,
+ADD COLUMN     "lotSize" TEXT,
+ADD COLUMN     "preferredAskingPrice" TEXT,
+ADD COLUMN     "professionalPhotos" BOOLEAN,
+ADD COLUMN     "propertyType" TEXT,
+ADD COLUMN     "squareFeet" TEXT,
+ADD COLUMN     "staging" BOOLEAN,
+ADD COLUMN     "videoWalkthrough" BOOLEAN,
+ADD COLUMN     "virtualTour" BOOLEAN,
+ADD COLUMN     "yearBuilt" TEXT;
